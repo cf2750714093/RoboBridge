@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RoboBridge Client — 通用多机器人 & 智能体接入客户端</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --card2: #1c222b; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950;
+    --red: #f85149; --amber: #d29922; --purple: #bc8cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #1f2937; border: 1px solid var(--border); color: var(--muted); }
+  .pill.ok { color: var(--green); border-color: rgba(63,185,80,.4); background: rgba(63,185,80,.1); }
+  .pill.cap { color: var(--accent); border-color: rgba(88,166,255,.35); background: rgba(88,166,255,.1); }
+  .btn {
+    border: 1px solid var(--border); background: var(--card2); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: .15s;
+  }
+  .btn:hover { border-color: var(--accent); color: #fff; }
+  .btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  .btn.primary:hover { background: #388bfd; }
+  .btn.green { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn.danger { background: #da3633; border-color: #f85149; color: #fff; }
+  .btn.danger:hover { background: #f85149; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  main {
+    display: grid; grid-template-columns: 330px 1fr 340px; gap: 14px;
+    padding: 14px; max-width: 1680px; margin: 0 auto;
+  }
+  @media (max-width: 1180px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .panel h3 { margin: 0; font-size: 14px; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+  .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 4px; }
+  .dev-list { display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; }
+  .dev-card {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .dev-card.active { border-color: var(--green); box-shadow: 0 0 0 1px rgba(63,185,80,.3); }
+  .dev-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dev-name { font-weight: 600; font-size: 13px; }
+  .dev-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .cam-wrap { background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
+  .cam-wrap img { width: 100%; height: 100%; object-fit: contain; }
+  .telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .kv { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .kv .k { font-size: 11px; color: var(--muted); }
+  .kv .v { font-size: 13px; font-weight: 600; margin-top: 2px; word-break: break-all; }
+  .ctrl-box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input, select {
+    background: #0d1117; color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 9px; font-size: 13px;
+  }
+  pre {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px; overflow-x: auto; margin: 0; color: #7ee787;
+  }
+  #log {
+    height: 150px; overflow-y: auto; background: #0d1117; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 11.5px; color: #a5d6ff;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 460px; max-width: 94vw; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>🤖 RoboBridge Client</span>
+    <span id="hdrStatus" class="pill">连接中...</span>
+    <span id="hdrCat" class="pill cap">--</span>
+  </div>
+  <div class="row">
+    <span style="font-size:12px;color:var(--muted)">限速:</span>
+    <input id="speedInput" type="number" step="0.1" min="0.1" max="5.0" value="0.6" style="width:68px" onchange="updateSafety()" />
+    <span style="font-size:12px;color:var(--muted)">m/s</span>
+    <button class="btn danger" onclick="eStop()">🛑 紧急停车 (E-STOP)</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Auto-Discovery & Device Library -->
+  <section class="panel">
+    <h3>
+      <span>📡 设备发现与驱动切换</span>
+      <div class="row">
+        <button class="btn primary sm" onclick="runScan()">🔍 自动扫描</button>
+        <button class="btn green sm" onclick="openAddModal()">➕ 添加设备</button>
+      </div>
+    </h3>
+    <div id="scanMeta" class="dev-desc">点击「自动扫描」自动探测局域网 Go2 / 机械臂 / 串口 / 活跃 ROS 2 话题</div>
+    <div class="dev-list" id="deviceList"></div>
+  </section>
+
+  <!-- Center: Live Vision & Adaptive Controls -->
+  <section class="panel">
+    <h3>
+      <span>🎥 实时视觉与手动试控台</span>
+      <div class="row">
+        <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="autoRefresh" checked /> 自动刷新画面</label>
+        <button class="btn sm" onclick="refreshAll()">刷新状态</button>
+      </div>
+    </h3>
+    <div class="cam-wrap"><img id="camImg" src="/image/latest.jpg" alt="等待设备画面..." /></div>
+    <div class="telemetry" id="telemetryGrid"></div>
+
+    <div id="locoBox" class="ctrl-box" style="display:none">
+      <div class="sec-title">🐾 底盘移动控制 (Locomotion)</div>
+      <div class="row">
+        <button class="btn" onclick="callApi('/api/turn',{deg:45})">↺ 左转 45°</button>
+        <button class="btn primary" onclick="callApi('/api/goto',{forward:0.8,left:0})">⬆ 前进 0.8m</button>
+        <button class="btn" onclick="callApi('/api/turn',{deg:-45})">↻ 右转 45°</button>
+        <button class="btn" onclick="callApi('/api/nudge',{vx:-0.2,duration:0.6})">⬇ 后退</button>
+      </div>
+    </div>
+
+    <div id="armBox" class="ctrl-box" style="display:none">
+      <div class="sec-title">🦾 机械臂与夹爪控制 (Manipulation)</div>
+      <div class="row">
+        <input id="armX" type="number" step="0.02" value="0.35" style="width:72px" title="X (m)" />
+        <input id="armY" type="number" step="0.02" value="0.00" style="width:72px" title="Y (m)" />
+        <input id="armZ" type="number" step="0.02" value="0.32" style="width:72px" title="Z (m)" />
+        <button class="btn primary sm" onclick="moveArmPose()">移动末端 XYZ</button>
+        <button class="btn sm" onclick="callApi('/api/arm/home',{})">🏠 归零 Home</button>
+      </div>
+      <div class="row">
+        <button class="btn green sm" onclick="callApi('/api/arm/gripper',{open_ratio:1.0})">🖐 张开夹爪</button>
+        <button class="btn sm" onclick="callApi('/api/arm/gripper',{open_ratio:0.0})">✊ 闭合夹爪</button>
+      </div>
+    </div>
+
+    <div id="gestureBox" class="ctrl-box" style="display:none">
+      <div class="sec-title">✨ 快捷动作 (Gestures)</div>
+      <div class="row" id="gestureBtns"></div>
+    </div>
+  </section>
+
+  <!-- Right: Universal Agent Integration -->
+  <section class="panel">
+    <h3><span>🤖 一键接入任意智能体</span></h3>
+    <div class="field">
+      <label>选择本机对外 IP（供局域网内其他电脑/平台接入）</label>
+      <select id="ipSelect" onchange="renderAgentSnippets()"></select>
+    </div>
+
+    <div class="sec-title">方式 1：MCP 协议（Antigravity / Claude / Cursor / Dify）</div>
+    <pre id="mcpSnippet"></pre>
+    <button class="btn primary sm" onclick="copyText('mcpSnippet')">📋 复制 MCP 配置 JSON</button>
+
+    <div class="sec-title">方式 2：OpenAPI 3.0（Coze / Dify 工具 / FastGPT）</div>
+    <pre id="openapiSnippet"></pre>
+    <button class="btn sm" onclick="copyText('openapiSnippet')">📋 复制 OpenAPI 导入链接</button>
+
+    <div class="sec-title">运行日志</div>
+    <div id="log"></div>
+  </section>
+</main>
+
+<!-- Add Custom Device Modal -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h3 style="margin:0">➕ 添加自定义机器人 / 人形 / 机械臂</h3>
+    <div class="field">
+      <label>设备名称</label>
+      <input id="cName" placeholder="例如：实验室宇树 G1 / 6轴机械臂 Piper" />
+    </div>
+    <div class="field">
+      <label>通信驱动层</label>
+      <select id="cDriver" onchange="renderDriverFields()"></select>
+    </div>
+    <div class="field">
+      <label>设备类型</label>
+      <select id="cCat">
+        <option value="quadruped">四足机器狗 (Quadruped)</option>
+        <option value="humanoid">人形机器人 (Humanoid / G1)</option>
+        <option value="arm">机械臂 / 灵巧手 (Arm)</option>
+        <option value="mobile_manipulator">移动操作平台 (Mobile Manipulator)</option>
+        <option value="custom">其他自定义设备 (Custom)</option>
+      </select>
+    </div>
+    <div id="cFields"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeAddModal()">取消</button>
+      <button class="btn green" onclick="saveCustomDevice()">保存并加入列表</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let catalog = [];
+let discovered = [];
+let presets = [];
+let customDevices = [];
+let activeId = null;
+let restPort = 18765;
+let mcpPort = 18766;
+
+function logMsg(msg) {
+  const box = document.getElementById('log');
+  const t = new Date().toLocaleTimeString();
+  box.innerHTML = `[${t}] ${msg}<br>` + box.innerHTML;
+}
+
+async function init() {
+  const res = await fetch('/client/catalog').then(r => r.json());
+  catalog = res.driver_catalog || [];
+  customDevices = res.custom_devices || [];
+  restPort = res.rest_port || 18765;
+  mcpPort = res.mcp_port || 18766;
+
+  const ipSel = document.getElementById('ipSelect');
+  const ips = [...(res.local_ips || []), '127.0.0.1'];
+  ipSel.innerHTML = ips.map(ip => `<option value="${ip}">${ip}</option>`).join('');
+  renderAgentSnippets();
+
+  const drvSel = document.getElementById('cDriver');
+  drvSel.innerHTML = catalog.map(c => `<option value="${c.driver}">${c.label}</option>`).join('');
+  renderDriverFields();
+
+  applyStatus(res.status);
+  await runScan();
+  setInterval(() => {
+    if (document.getElementById('autoRefresh').checked) {
+      document.getElementById('camImg').src = '/image/latest.jpg?t=' + Date.now();
+    }
+  }, 1500);
+}
+
+function renderAgentSnippets() {
+  const ip = document.getElementById('ipSelect').value || '127.0.0.1';
+  const mcpObj = { mcpServers: { robobridge: { url: `http://${ip}:${mcpPort}/mcp` } } };
+  document.getElementById('mcpSnippet').textContent = JSON.stringify(mcpObj, null, 2);
+  document.getElementById('openapiSnippet').textContent = `http://${ip}:${restPort}/openapi.json`;
+}
+
+function copyText(elId) {
+  navigator.clipboard.writeText(document.getElementById(elId).textContent);
+  logMsg('已复制到剪贴板');
+}
+
+async function runScan() {
+  document.getElementById('scanMeta').textContent = '正在扫描局域网端口、本机串口与 ROS 2 话题...';
+  const res = await fetch('/client/scan', { method: 'POST' }).then(r => r.json());
+  discovered = res.discovered || [];
+  presets = res.presets || [];
+  customDevices = res.custom_devices || customDevices;
+  document.getElementById('scanMeta').textContent =
+    `平台 ${res.platform} | 发现 ${discovered.length} 个在线设备/接口 | ROS 2: ${res.ros2_available ? res.ros2_topic_count + ' 个话题' : '未检测到'}`;
+  renderDeviceList();
+  logMsg(`自动扫描完成：发现 ${discovered.length} 个在线目标`);
+}
+
+function renderDeviceList() {
+  const el = document.getElementById('deviceList');
+  const groups = [
+    { title: '🔍 自动扫描发现的在线设备', items: discovered },
+    { title: '⭐ 我的自定义设备', items: customDevices },
+    { title: '📦 内置驱动预设（含模拟狗 / 机械臂 / 宇树 G1）', items: presets },
+  ];
+  let html = '';
+  for (const g of groups) {
+    if (!g.items.length) continue;
+    html += `<div class="sec-title">${g.title}</div>`;
+    for (const d of g.items) {
+      const isAct = activeId && activeId === d.id;
+      const payload = encodeURIComponent(JSON.stringify(d));
+      html += `
+        <div class="dev-card ${isAct ? 'active' : ''}">
+          <div class="dev-top">
+            <span class="dev-name">${d.name}</span>
+            <span class="pill">${d.driver}</span>
+          </div>
+          <div class="dev-desc">${d.description || JSON.stringify(d.params || {})}</div>
+          <div class="row">
+            <button class="btn ${isAct ? 'green' : 'primary'} sm" onclick="switchDevice('${payload}')">${isAct ? '✓ 已连接' : '连接 / 切换'}</button>
+            ${d.custom ? `<button class="btn sm" onclick="delCustom('${d.id}')">删除</button>` : ''}
+          </div>
+        </div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+async function switchDevice(encoded) {
+  const dev = JSON.parse(decodeURIComponent(encoded));
+  logMsg(`正在切换驱动 -> ${dev.name} (${dev.driver}) ...`);
+  const res = await fetch('/client/switch', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dev)
+  }).then(r => r.json());
+  if (!res.ok) {
+    logMsg(`切换失败: ${res.error}`);
+    alert('切换失败: ' + res.error);
+    return;
+  }
+  applyStatus(res);
+  renderDeviceList();
+  logMsg(`已切换至 ${dev.name}`);
+}
+
+function applyStatus(st) {
+  if (!st) return;
+  activeId = st.active_device ? st.active_device.id : null;
+  const hs = document.getElementById('hdrStatus');
+  hs.textContent = st.connected ? `● 在线: ${(st.active_device||{}).name || st.driver}` : '○ 未连接';
+  hs.className = 'pill ' + (st.connected ? 'ok' : '');
+  document.getElementById('hdrCat').textContent = st.category ? `形态: ${st.category}` : '--';
+  if (st.safety) document.getElementById('speedInput').value = st.safety.max_speed;
+
+  const caps = st.capabilities || [];
+  document.getElementById('locoBox').style.display = caps.includes('locomotion') ? 'flex' : 'none';
+  document.getElementById('armBox').style.display = caps.includes('manipulation') ? 'flex' : 'none';
+  document.getElementById('gestureBox').style.display = (st.supported_actions || []).length ? 'flex' : 'none';
+  document.getElementById('gestureBtns').innerHTML = (st.supported_actions || [])
+    .map(a => `<button class="btn sm" onclick="callApi('/api/action',{name:'${a}'})">${a}</button>`).join('');
+
+  const kvs = [
+    ['驱动协议', st.driver || '--'],
+    ['已激活能力', caps.join(', ') || '--'],
+    ['底盘位姿', st.pose ? `x=${st.pose.x} y=${st.pose.y} yaw=${st.pose.yaw_deg}°` : '--'],
+    ['机械臂末端', st.arm_ee_pose ? `(${st.arm_ee_pose.x}, ${st.arm_ee_pose.y}, ${st.arm_ee_pose.z})` : '--'],
+    ['夹爪开合度', st.gripper_open_ratio != null ? `${Math.round(st.gripper_open_ratio*100)}%` : '--'],
+    ['点云点数', st.point_count || 0],
+  ];
+  document.getElementById('telemetryGrid').innerHTML = kvs.map(([k,v]) =>
+    `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  document.getElementById('camImg').src = '/image/latest.jpg?t=' + Date.now();
+}
+
+async function refreshAll() {
+  const st = await fetch('/api/look').then(r => r.json());
+  applyStatus(st);
+}
+
+async function callApi(path, body) {
+  logMsg(`调用 ${path} ${JSON.stringify(body)}`);
+  const res = await fetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).then(r => r.json());
+  if (!res.ok) logMsg(`错误: ${res.error}`);
+  else { applyStatus(res); logMsg(`完成: ${JSON.stringify(res.result || 'ok')}`); }
+}
+
+function moveArmPose() {
+  callApi('/api/arm/pose', {
+    x: parseFloat(document.getElementById('armX').value),
+    y: parseFloat(document.getElementById('armY').value),
+    z: parseFloat(document.getElementById('armZ').value),
+  });
+}
+
+async function eStop() { await callApi('/api/stop', {}); }
+
+async function updateSafety() {
+  const v = parseFloat(document.getElementById('speedInput').value);
+  await fetch('/client/safety', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({max_speed: v}) });
+  logMsg(`已更新外部智能体安全限速为 ${v} m/s`);
+}
+
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+
+function renderDriverFields() {
+  const drv = document.getElementById('cDriver').value;
+  const meta = catalog.find(c => c.driver === drv) || { fields: [], category: 'custom' };
+  document.getElementById('cCat').value = meta.category || 'custom';
+  document.getElementById('cFields').innerHTML = (meta.fields || []).map(f =>
+    `<div class="field"><label>${f.label}</label><input data-param="${f.key}" value="${f.default || ''}" /></div>`
+  ).join('');
+}
+
+async function saveCustomDevice() {
+  const name = document.getElementById('cName').value.trim();
+  const driver = document.getElementById('cDriver').value;
+  const category = document.getElementById('cCat').value;
+  if (!name) { alert('请填写设备名称'); return; }
+  const params = {};
+  document.querySelectorAll('#cFields input[data-param]').forEach(el => {
+    if (el.value.trim() !== '') params[el.dataset.param] = el.value.trim();
+  });
+  const res = await fetch('/client/devices', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name, driver, category, params })
+  }).then(r => r.json());
+  if (res.ok) {
+    customDevices = res.custom_devices || [];
+    closeAddModal();
+    renderDeviceList();
+    logMsg(`已保存自定义设备: ${name}`);
+  }
+}
+
+async function delCustom(id) {
+  const res = await fetch(`/client/devices/${id}`, { method: 'DELETE' }).then(r => r.json());
+  customDevices = res.custom_devices || [];
+  renderDeviceList();
+  logMsg(`已删除自定义设备 ${id}`);
+}
+
+init();
+</script>
+</body>
+</html>
