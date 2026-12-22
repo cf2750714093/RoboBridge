@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robobridge"
+version = "0.1.0"
+description = "Universal Cross-Platform Multi-Robot, Humanoid & Manipulator Client + L1/L2/L3 MCP/OpenAPI/WebSocket Agent Gateway"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+keywords = ["robotics", "mcp", "embodied-ai", "unitree", "ros2", "mujoco", "vla", "agent"]
+dependencies = [
+  "mcp>=2.0.0",
+  "starlette>=0.27.0",
+  "uvicorn>=0.30.0",
+  "numpy>=1.24.0",
+  "opencv-python-headless>=4.8.0",
+]
+
+[project.optional-dependencies]
+mujoco = ["mujoco>=3.0.0"]
+
+[project.scripts]
+robobridge = "robobridge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["robobridge*"]
+
+[tool.setuptools.package-data]
+robobridge = ["ui/*.html"]
