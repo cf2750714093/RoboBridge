@@ -378,12 +378,6 @@ class RoboBridgeDesktopApp:
 
         action_row = tk.Frame(agent_card, bg=C_SURFACE)
         action_row.pack(fill="x", pady=(0, 8))
-        tk.Label(action_row, text="对外 IP", bg=C_SURFACE, fg=C_MUTED, font=(FONT_UI, 9)).pack(side="left")
-        self.ip_var = tk.StringVar(value=self.local_ip_options[0])
-        cb_ip = ttk.Combobox(action_row, textvariable=self.ip_var, values=self.local_ip_options, state="readonly", width=30, style="Light.TCombobox")
-        cb_ip.pack(side="left", padx=(6, 10))
-        cb_ip.bind("<<ComboboxSelected>>", lambda _: self._render_code())
-
         self.btn_copy = make_pill(
             action_row,
             "复制配置",
@@ -398,6 +392,11 @@ class RoboBridgeDesktopApp:
             bold=True,
         )
         self.btn_copy.pack(side="right")
+        tk.Label(action_row, text="对外 IP", bg=C_SURFACE, fg=C_MUTED, font=(FONT_UI, 9)).pack(side="left")
+        self.ip_var = tk.StringVar(value=self.local_ip_options[0])
+        cb_ip = ttk.Combobox(action_row, textvariable=self.ip_var, values=self.local_ip_options, state="readonly", width=26, style="Light.TCombobox")
+        cb_ip.pack(side="left", fill="x", expand=True, padx=(6, 10))
+        cb_ip.bind("<<ComboboxSelected>>", lambda _: self._render_code())
 
         self.code_box = tk.Text(
             agent_card,
@@ -640,9 +639,10 @@ class RoboBridgeDesktopApp:
     def _open_add_dialog(self) -> None:
         win = tk.Toplevel(self.root)
         win.title("添加自定义设备")
-        win.geometry("420x400")
+        win.geometry("460x520")
+        win.minsize(420, 420)
         win.configure(bg=C_CANVAS)
-        win.grab_set()
+        win.transient(self.root)
 
         wrap = tk.Frame(win, bg=C_CANVAS, padx=24, pady=20)
         wrap.pack(fill="both", expand=True)
@@ -654,20 +654,25 @@ class RoboBridgeDesktopApp:
         e_name.pack(fill="x", ipady=6, pady=(4, 12))
 
         tk.Label(wrap, text="通信驱动协议", bg=C_CANVAS, fg=C_SUB, font=(FONT_UI, 9)).pack(anchor="w")
-        drv_names = [c["driver"] for c in DRIVER_CATALOG]
-        v_drv = tk.StringVar(value=drv_names[0])
-        cb = ttk.Combobox(wrap, textvariable=v_drv, values=drv_names, state="readonly", style="Light.TCombobox")
+        drv_items = [f"{c['label']}  [{c['driver']}]" for c in DRIVER_CATALOG]
+        label_to_driver = {f"{c['label']}  [{c['driver']}]": c["driver"] for c in DRIVER_CATALOG}
+        v_drv = tk.StringVar(value=drv_items[0])
+        cb = ttk.Combobox(wrap, textvariable=v_drv, values=drv_items, state="readonly", style="Light.TCombobox")
         cb.pack(fill="x", pady=(4, 10))
 
         fields_box = tk.Frame(wrap, bg=C_CANVAS)
         fields_box.pack(fill="both", expand=True)
         entries: dict[str, tk.Entry] = {}
 
+        def _selected_driver() -> str:
+            return label_to_driver.get(v_drv.get(), DRIVER_CATALOG[0]["driver"])
+
         def _render_fields(*_):
             for w in fields_box.winfo_children():
                 w.destroy()
             entries.clear()
-            meta = next((c for c in DRIVER_CATALOG if c["driver"] == v_drv.get()), {"fields": []})
+            drv = _selected_driver()
+            meta = next((c for c in DRIVER_CATALOG if c["driver"] == drv), {"fields": []})
             for f in meta.get("fields", []):
                 tk.Label(fields_box, text=f["label"], bg=C_CANVAS, fg=C_MUTED, font=(FONT_UI, 8)).pack(anchor="w", pady=(4, 2))
                 ent = tk.Entry(fields_box, bg=C_SURFACE, fg=C_INK, insertbackground=C_INK, relief="flat", highlightbackground=C_BORDER, highlightthickness=1, font=(FONT_MONO, 9))
@@ -681,14 +686,15 @@ class RoboBridgeDesktopApp:
         def _save():
             name = e_name.get().strip()
             if not name:
-                messagebox.showwarning("提示", "请先填写设备名称")
+                messagebox.showwarning("提示", "请先填写设备名称", parent=win)
                 return
-            meta = next((c for c in DRIVER_CATALOG if c["driver"] == v_drv.get()), {"category": "custom"})
+            drv = _selected_driver()
+            meta = next((c for c in DRIVER_CATALOG if c["driver"] == drv), {"category": "custom"})
             params = {k: ent.get().strip() for k, ent in entries.items() if ent.get().strip()}
             prof = DeviceProfile(
                 id=f"custom_{int(time.time()*1000)}",
                 name=name,
-                driver=v_drv.get(),
+                driver=drv,
                 category=meta.get("category", "custom"),
                 params=params,
                 description="用户自定义设备",
@@ -700,6 +706,17 @@ class RoboBridgeDesktopApp:
             self._run_scan()
 
         make_pill(wrap, "保存并加入列表", _save, bg=C_BLUE, hover_bg=C_BLUE_H, fg="#FFFFFF", border=None, pady=8, font_size=10, bold=True).pack(fill="x", pady=(12, 0))
+
+        # On Linux/XWayland, grab_set must happen AFTER the dialog is mapped/viewable
+        def _safe_grab():
+            try:
+                win.wait_visibility()
+                win.grab_set()
+                e_name.focus_set()
+            except Exception:
+                pass
+
+        win.after(20, _safe_grab)
 
     def _on_close(self) -> None:
         self._closing = True
