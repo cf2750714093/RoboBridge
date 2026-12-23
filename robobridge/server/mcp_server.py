@@ -91,7 +91,7 @@ def create_mcp_server(manager: DeviceManager) -> MCPServer:
         Set async_mode=True to return immediately so the agent can look & replan dynamically while moving."""
         if math.hypot(forward, left) > manager.max_dist:
             raise ValueError(f"Distance exceeds safety limit {manager.max_dist}m")
-        spd = min(manager.max_speed, speed) if speed is not None else manager.max_speed
+        spd = min(manager.max_speed, speed) if speed is not None else None
         drv = manager.require_driver()
         if async_mode:
             rec = await manager.start_async_task("goto", lambda: drv.goto(forward, left, spd))

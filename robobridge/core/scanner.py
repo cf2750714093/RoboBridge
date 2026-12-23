@@ -132,6 +132,14 @@ def get_network_interfaces() -> list[dict[str, str]]:
     return results
 
 
+def get_default_unitree_iface() -> str:
+    """Auto-detect the best network interface for Unitree SDK2/DDS (prefers 192.168.123.x)."""
+    nics = get_network_interfaces()
+    if nics:
+        return nics[0]["name"]
+    return "eth0"
+
+
 def _probe_tcp(ip: str, port: int, timeout: float = 0.22) -> bool:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(timeout)
@@ -338,6 +346,7 @@ def scan_ros2_topics_sync() -> dict[str, Any]:
 
 def get_builtin_presets() -> list[dict[str, Any]]:
     """Always-available ready-to-click presets (including mock quadruped, arm, humanoid & Unitree G1/Go2 templates)."""
+    default_iface = get_default_unitree_iface()
     return [
         {
             "id": "preset_mock_quadruped",
@@ -372,8 +381,8 @@ def get_builtin_presets() -> list[dict[str, Any]]:
             "driver": "unitree_g1_sdk2",
             "category": "humanoid",
             "source": "preset",
-            "params": {"iface": "eth0"},
-            "description": "通过宇树官方 unitree_sdk2py CycloneDDS 连接 G1 人形机器人",
+            "params": {"iface": default_iface},
+            "description": f"通过宇树官方 unitree_sdk2py CycloneDDS 连接 G1 人形机器人 (默认网卡: {default_iface})",
         },
         {
             "id": "preset_unitree_go2_sdk2",
@@ -381,8 +390,8 @@ def get_builtin_presets() -> list[dict[str, Any]]:
             "driver": "unitree_go2_sdk2",
             "category": "quadruped",
             "source": "preset",
-            "params": {"iface": "eth0"},
-            "description": "通过宇树官方 unitree_sdk2py CycloneDDS 网线直连 Go2 Pro/EDU",
+            "params": {"iface": default_iface},
+            "description": f"通过宇树官方 unitree_sdk2py CycloneDDS 网线直连 Go2 Pro/EDU (默认网卡: {default_iface})",
         },
     ]
 

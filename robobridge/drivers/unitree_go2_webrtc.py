@@ -71,8 +71,19 @@ class UnitreeGo2WebRTCDriver(RobotDriver):
         self._SPORT_CMD = SPORT_CMD
         self._OBSTACLES_AVOID_API = OBSTACLES_AVOID_API
 
-        self.conn = UnitreeWebRTCConnection(WebRTCConnectionMethod.LocalSTA, ip=self.ip, aes_128_key=self.aes_key)
+        if self.ip == "192.168.12.1":
+            self.conn = UnitreeWebRTCConnection(WebRTCConnectionMethod.LocalAP, aes_128_key=self.aes_key)
+        else:
+            self.conn = UnitreeWebRTCConnection(WebRTCConnectionMethod.LocalSTA, ip=self.ip, aes_128_key=self.aes_key)
         await self.conn.connect()
+        try:
+            await self.conn.datachannel.disableTrafficSaving(True)
+        except Exception:
+            pass
+        try:
+            self.conn.datachannel.pub_sub.publish_without_callback("rt/utlidar/switch", "on")
+        except Exception:
+            pass
         self.conn.datachannel.pub_sub.subscribe("rt/lf/sportmodestate", self._on_sport)
         self.conn.datachannel.pub_sub.subscribe("rt/utlidar/voxel_map_compressed", self._on_lidar)
         self.conn.video.add_track_callback(self._on_video)
@@ -116,12 +127,12 @@ class UnitreeGo2WebRTCDriver(RobotDriver):
             self.latest_frame_time = time.monotonic()
             self.frame_count += 1
 
-    async def _send_sp(self, name: str, parameter=None) -> int | None:
+    async def _send_sp(self, name: str, parameter=None, timeout: float = 2.5) -> int | None:
         assert self.conn is not None
         opts: dict[str, Any] = {"api_id": self._SPORT_CMD[name]}
         if parameter is not None:
             opts["parameter"] = parameter
-        resp = await self.conn.datachannel.pub_sub.publish_request_new(self._RTC_TOPIC["SPORT_MOD"], opts, timeout=2.5)
+        resp = await self.conn.datachannel.pub_sub.publish_request_new(self._RTC_TOPIC["SPORT_MOD"], opts, timeout=timeout)
         try:
             return resp["data"]["header"]["status"]["code"]
         except Exception:
@@ -251,6 +262,6 @@ class UnitreeGo2WebRTCDriver(RobotDriver):
         if name in {"Hello", "Stretch", "Scrape", "FingerHeart", "WiggleHips", "Dance1", "Dance2"}:
             await self._send_sp("BalanceStand")
             await asyncio.sleep(0.25)
-        code = await self._send_sp(name)
+        code = await self._send_sp(name, timeout=8.0)
         await asyncio.sleep(1.5)
         return {"action": name, "code": code}

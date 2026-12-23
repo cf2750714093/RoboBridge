@@ -32,4 +32,12 @@ else
   PY="$DIR/.venv/bin/python"
 fi
 
+# Check for port conflicts before launching
+if command -v ss >/dev/null 2>&1; then
+  if ss -tln 2>/dev/null | grep -qE ':(18765|18766)\b'; then
+    echo "[RoboBridge] 警告: 检测到 18765 或 18766 端口已被占用（可能已有旧 RoboBridge 进程在后台运行）。"
+    echo "[RoboBridge] 请先关闭旧进程（如: pkill -f 'python -m robobridge'）后再启动。"
+  fi
+fi
+
 exec "$PY" -m robobridge "$@"
