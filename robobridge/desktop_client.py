@@ -654,10 +654,9 @@ class RoboBridgeDesktopApp:
         e_name.pack(fill="x", ipady=6, pady=(4, 12))
 
         tk.Label(wrap, text="通信驱动协议", bg=C_CANVAS, fg=C_SUB, font=(FONT_UI, 9)).pack(anchor="w")
-        drv_items = [f"{c['label']}  [{c['driver']}]" for c in DRIVER_CATALOG]
-        label_to_driver = {f"{c['label']}  [{c['driver']}]": c["driver"] for c in DRIVER_CATALOG}
-        v_drv = tk.StringVar(value=drv_items[0])
-        cb = ttk.Combobox(wrap, textvariable=v_drv, values=drv_items, state="readonly", style="Light.TCombobox")
+        drv_names = [c["driver"] for c in DRIVER_CATALOG]
+        v_drv = tk.StringVar(value=drv_names[0])
+        cb = ttk.Combobox(wrap, textvariable=v_drv, values=drv_names, state="readonly", style="Light.TCombobox")
         cb.pack(fill="x", pady=(4, 10))
 
         fields_box = tk.Frame(wrap, bg=C_CANVAS)
@@ -665,7 +664,7 @@ class RoboBridgeDesktopApp:
         entries: dict[str, tk.Entry] = {}
 
         def _selected_driver() -> str:
-            return label_to_driver.get(v_drv.get(), DRIVER_CATALOG[0]["driver"])
+            return v_drv.get() or DRIVER_CATALOG[0]["driver"]
 
         def _render_fields(*_):
             for w in fields_box.winfo_children():
