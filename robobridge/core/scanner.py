@@ -23,6 +23,7 @@ PORT_SIGNATURES: list[tuple[int, str, str, str]] = [
 
 def get_local_ipv4_list() -> list[str]:
     ips: set[str] = set()
+    primary_ip: str | None = None
     try:
         hostname = socket.gethostname()
         for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
@@ -31,13 +32,14 @@ def get_local_ipv4_list() -> list[str]:
                 ips.add(ip)
     except Exception:
         pass
-    # Also probe default outbound interface
+    # Probe default outbound route so the OS primary interface is ranked first
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
         s.close()
         if not ip.startswith("127.") and not ip.startswith("198.18."):
+            primary_ip = ip
             ips.add(ip)
     except Exception:
         pass
@@ -49,7 +51,19 @@ def get_local_ipv4_list() -> list[str]:
                     ips.add(tok)
         except Exception:
             pass
-    return sorted(ips)
+
+    def _ip_sort_key(addr: str) -> tuple[int, str]:
+        if primary_ip and addr == primary_ip:
+            return (0, addr)
+        if addr.startswith("192.168."):
+            return (1, addr)
+        if addr.startswith("172."):
+            return (2, addr)
+        if addr.startswith("10."):
+            return (3, addr)
+        return (4, addr)
+
+    return sorted(ips, key=_ip_sort_key)
 
 
 def _probe_tcp(ip: str, port: int, timeout: float = 0.22) -> bool:

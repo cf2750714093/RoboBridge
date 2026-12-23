@@ -160,7 +160,12 @@ class RoboBridgeDesktopApp:
         self.gateway.start()
         self.gateway.ready.wait(timeout=5.0)
 
-        self.local_ips = get_local_ipv4_list() + ["127.0.0.1"]
+        lan_ips = get_local_ipv4_list()
+        self.local_ip_options: list[str] = []
+        for idx, addr in enumerate(lan_ips):
+            tag = "默认局域网 · 推荐" if idx == 0 else "其他网卡"
+            self.local_ip_options.append(f"{addr}  ({tag})")
+        self.local_ip_options.append("127.0.0.1  (仅本机智能体)")
         self.agent_tab = "mcp"  # "mcp" | "openapi" | "ws"
         self._ui_queue: queue.Queue = queue.Queue()
         self._closing = False
@@ -374,8 +379,8 @@ class RoboBridgeDesktopApp:
         action_row = tk.Frame(agent_card, bg=C_SURFACE)
         action_row.pack(fill="x", pady=(0, 8))
         tk.Label(action_row, text="对外 IP", bg=C_SURFACE, fg=C_MUTED, font=(FONT_UI, 9)).pack(side="left")
-        self.ip_var = tk.StringVar(value=self.local_ips[0])
-        cb_ip = ttk.Combobox(action_row, textvariable=self.ip_var, values=self.local_ips, state="readonly", width=16, style="Light.TCombobox")
+        self.ip_var = tk.StringVar(value=self.local_ip_options[0])
+        cb_ip = ttk.Combobox(action_row, textvariable=self.ip_var, values=self.local_ip_options, state="readonly", width=30, style="Light.TCombobox")
         cb_ip.pack(side="left", padx=(6, 10))
         cb_ip.bind("<<ComboboxSelected>>", lambda _: self._render_code())
 
@@ -466,7 +471,8 @@ class RoboBridgeDesktopApp:
         self._render_code()
 
     def _config_text(self) -> str:
-        ip = self.ip_var.get() or "127.0.0.1"
+        raw = (self.ip_var.get() or "127.0.0.1").strip()
+        ip = raw.split()[0] if raw else "127.0.0.1"
         if self.agent_tab == "mcp":
             return json.dumps({"mcpServers": {"robobridge": {"url": f"http://{ip}:{self.mcp_port}/mcp"}}}, indent=2)
         if self.agent_tab == "openapi":
