@@ -25,7 +25,7 @@ import uvicorn
 
 from robobridge.core.capabilities import DeviceProfile
 from robobridge.core.registry import DRIVER_CATALOG, DeviceManager
-from robobridge.core.scanner import get_local_ipv4_list, run_full_scan
+from robobridge.core.scanner import get_local_ipv4_list, get_network_interfaces, run_full_scan
 from robobridge.drivers import register_builtin_drivers
 from robobridge.server.app import create_http_app
 from robobridge.server.mcp_server import create_mcp_server
@@ -675,10 +675,44 @@ class RoboBridgeDesktopApp:
             meta = next((c for c in DRIVER_CATALOG if c["driver"] == drv), {"fields": []})
             for f in meta.get("fields", []):
                 tk.Label(fields_box, text=f["label"], bg=C_CANVAS, fg=C_MUTED, font=(FONT_UI, 8)).pack(anchor="w", pady=(4, 2))
-                ent = tk.Entry(fields_box, bg=C_SURFACE, fg=C_INK, insertbackground=C_INK, relief="flat", highlightbackground=C_BORDER, highlightthickness=1, font=(FONT_MONO, 9))
-                ent.insert(0, str(f.get("default", "")))
-                ent.pack(fill="x", ipady=5)
-                entries[f["key"]] = ent
+                if f["key"] == "iface":
+                    row_nic = tk.Frame(fields_box, bg=C_CANVAS)
+                    row_nic.pack(fill="x")
+                    v_nic = tk.StringVar()
+                    cb_nic = ttk.Combobox(row_nic, textvariable=v_nic, style="Light.TCombobox", font=(FONT_MONO, 9))
+                    cb_nic.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+                    def _scan_nics(combo=cb_nic, var=v_nic, fallback=str(f.get("default", "eth0"))):
+                        nics = get_network_interfaces()
+                        opts = [
+                            f"{n['name']}  ({n['ip']} · {n['state']})" if n["ip"] else f"{n['name']}  ({n['state']})"
+                            for n in nics
+                        ]
+                        if not opts:
+                            opts = [fallback]
+                        combo["values"] = opts
+                        if not var.get().strip() or var.get() not in opts:
+                            var.set(opts[0])
+
+                    make_pill(
+                        row_nic,
+                        "扫描网卡",
+                        _scan_nics,
+                        bg=C_SURFACE,
+                        hover_bg=C_SIDEBAR_H,
+                        fg=C_INK,
+                        border=C_BORDER,
+                        padx=10,
+                        pady=4,
+                        font_size=8,
+                    ).pack(side="right")
+                    _scan_nics()
+                    entries[f["key"]] = cb_nic
+                else:
+                    ent = tk.Entry(fields_box, bg=C_SURFACE, fg=C_INK, insertbackground=C_INK, relief="flat", highlightbackground=C_BORDER, highlightthickness=1, font=(FONT_MONO, 9))
+                    ent.insert(0, str(f.get("default", "")))
+                    ent.pack(fill="x", ipady=5)
+                    entries[f["key"]] = ent
 
         cb.bind("<<ComboboxSelected>>", _render_fields)
         _render_fields()
@@ -690,7 +724,14 @@ class RoboBridgeDesktopApp:
                 return
             drv = _selected_driver()
             meta = next((c for c in DRIVER_CATALOG if c["driver"] == drv), {"category": "custom"})
-            params = {k: ent.get().strip() for k, ent in entries.items() if ent.get().strip()}
+            params: dict[str, str] = {}
+            for k, ent in entries.items():
+                val = ent.get().strip()
+                if not val:
+                    continue
+                if k == "iface":
+                    val = val.split()[0]
+                params[k] = val
             prof = DeviceProfile(
                 id=f"custom_{int(time.time()*1000)}",
                 name=name,

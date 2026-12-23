@@ -66,6 +66,72 @@ def get_local_ipv4_list() -> list[str]:
     return sorted(ips, key=_ip_sort_key)
 
 
+def get_network_interfaces() -> list[dict[str, str]]:
+    """Return local network interfaces with name, IPv4, and state for SDK2/DDS selection."""
+    results: list[dict[str, str]] = []
+    if platform.system() == "Linux":
+        try:
+            out = subprocess.check_output(["ip", "-4", "-br", "addr"], text=True, timeout=2)
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) < 2:
+                    continue
+                name, state = parts[0], parts[1]
+                if name == "lo" or name.startswith(("docker", "br-", "veth", "virbr")):
+                    continue
+                ip = parts[2].split("/")[0] if len(parts) >= 3 else ""
+                results.append({"name": name, "ip": ip, "state": state})
+        except Exception:
+            pass
+        # Also include UP/DOWN physical NICs without IPv4 yet (e.g. newly plugged Ethernet cable)
+        try:
+            seen = {r["name"] for r in results}
+            for nic in sorted(os.listdir("/sys/class/net")):
+                if nic in seen or nic == "lo" or nic.startswith(("docker", "br-", "veth", "virbr")):
+                    continue
+                state = "UNKNOWN"
+                try:
+                    with open(f"/sys/class/net/{nic}/operstate", "r", encoding="utf-8") as fh:
+                        state = fh.read().strip().upper()
+                except Exception:
+                    pass
+                results.append({"name": nic, "ip": "", "state": state})
+        except Exception:
+            pass
+    elif platform.system() == "Windows":
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-Command", "Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { \"$($_.InterfaceAlias)|$($_.IPAddress)\" }"],
+                text=True,
+                timeout=3,
+            )
+            seen: set[str] = set()
+            for line in out.splitlines():
+                if "|" not in line:
+                    continue
+                name, ip = [s.strip() for s in line.split("|", 1)]
+                if not name or name in seen or ip.startswith(("127.", "169.254.")):
+                    continue
+                seen.add(name)
+                results.append({"name": name, "ip": ip, "state": "UP"})
+        except Exception:
+            pass
+
+    def _nic_rank(item: dict[str, str]) -> tuple[int, str]:
+        ip = item.get("ip", "")
+        state = item.get("state", "")
+        if ip.startswith("192.168.123."):
+            return (0, item["name"])  # Unitree wired default subnet
+        if state == "UP" and ip:
+            return (1, item["name"])
+        if state == "UP":
+            return (2, item["name"])
+        return (3, item["name"])
+
+    results.sort(key=_nic_rank)
+    return results
+
+
 def _probe_tcp(ip: str, port: int, timeout: float = 0.22) -> bool:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(timeout)
