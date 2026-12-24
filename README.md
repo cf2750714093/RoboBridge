@@ -1,5 +1,10 @@
 # RoboBridge
 
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Protocol](https://img.shields.io/badge/Protocol-MCP%20%7C%20OpenAPI%20%7C%20WebSocket-1a73e8)](#核心特性)
+[![Robotics](https://img.shields.io/badge/Robotics-Unitree%20%7C%20ROS%202%20%7C%20MuJoCo%20%7C%20Isaac%20Sim-0f172a)](#按机器人大类选配环境看表就行)
+
 > 通用多机器人 / 人形机器人 / 机械臂 AI 智能体统一接入客户端与 **L1 / L2 / L3 三层全栈接口网关**
 
 RoboBridge 致力于解决具身智能接入硬件与仿真环境的「最后一公里」问题：
@@ -55,15 +60,14 @@ AI Agent (Antigravity / Claude / Cursor / Dify / Custom VLA & RL)
 
 ## 快速开始
 
-### 1. 安装依赖
+### 1. 克隆项目
 
 ```bash
-pip install -r requirements.txt
-# 或以可编辑模式安装 CLI
-pip install -e .
+git clone https://github.com/cf2750714093/RoboBridge.git
+cd RoboBridge
 ```
 
-### 2. 启动客户端与网关
+### 2. 一键启动（首次自动创建 `.venv` 并安装核心依赖）
 
 - **Windows**：直接双击 `start_windows.bat`
 - **Linux / Ubuntu**（自动加载已安装的 ROS 2 环境）：
@@ -72,6 +76,8 @@ pip install -e .
 bash start_linux.sh              # 启动原生轻量桌面客户端
 bash start_linux.sh --headless   # 纯后台服务模式
 ```
+
+*(也可手动 `pip install -e .` 后直接运行 `robobridge` 命令启动。)*
 
 ### 3. 接入 AI 智能体（MCP 示例）
 

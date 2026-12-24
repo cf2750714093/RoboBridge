@@ -19,7 +19,7 @@ def _wrap(angle: float) -> float:
 
 def _load_go2_env_fallback() -> dict[str, str]:
     env: dict[str, str] = {}
-    for candidate in (Path.home() / "go2-webrtc2" / "go2.env", Path.cwd() / "go2.env"):
+    for candidate in (Path.home() / ".robobridge" / "go2.env", Path.cwd() / "go2.env"):
         if candidate.exists():
             for line in candidate.read_text(encoding="utf-8", errors="ignore").splitlines():
                 line = line.strip()
@@ -65,7 +65,7 @@ class UnitreeGo2WebRTCDriver(RobotDriver):
             raise RuntimeError("未安装 unitree_webrtc_connect；请在当前 Python 环境安装后再使用 Go2 WebRTC 驱动") from exc
 
         if not self.aes_key:
-            raise RuntimeError("缺少 GO2_AES_KEY（可在设备参数中填写，或写入环境变量 / ~/go2-webrtc2/go2.env）")
+            raise RuntimeError("缺少 GO2_AES_KEY（可在设备参数中填写，或写入环境变量 / ~/.robobridge/go2.env）")
 
         self._RTC_TOPIC = RTC_TOPIC
         self._SPORT_CMD = SPORT_CMD

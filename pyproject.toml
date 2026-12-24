@@ -22,6 +22,11 @@ dependencies = [
 mujoco = ["mujoco>=3.0.0"]
 go2-webrtc = ["unitree-webrtc-connect"]
 
+[project.urls]
+Homepage = "https://github.com/cf2750714093/RoboBridge"
+Repository = "https://github.com/cf2750714093/RoboBridge"
+Issues = "https://github.com/cf2750714093/RoboBridge/issues"
+
 [project.scripts]
 robobridge = "robobridge.cli:main"
 
