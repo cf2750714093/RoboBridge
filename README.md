@@ -87,20 +87,22 @@ bash start_linux.sh --headless   # 纯后台服务模式
 }
 ```
 
-### 4. 连接 MuJoCo 仿真机器人（可选）
+### 4. 连接 MuJoCo 仿真机器人（通用范式，可选）
+
+`bridges/mujoco_bridge.py` 是**通用桥接脚本**，支持任意标准 MuJoCo MJCF（`.xml`）模型（人形、四足、机械臂、灵巧手均可）：
 
 ```bash
-# 带 3D 窗口启动（RoboBridge 自动扫描发现）
+# 带 3D 窗口启动（启动后 RoboBridge 自动扫描发现）
 python bridges/mujoco_bridge.py \
-  --mjcf /path/to/mujoco_menagerie/unitree_g1/scene_desk_cams.xml \
-  --name "Unitree G1 Sim"
+  --mjcf <你的模型场景路径.xml> \
+  --name "<自定义显示名称>"
 
-# 无头离屏模式 + 第三人称录制 Demo MP4
+# 无头离屏模式（可选：--camera overview 第三人称视角，--record 录制 MP4）
 MUJOCO_GL=egl python bridges/mujoco_bridge.py \
-  --mjcf /path/to/mujoco_menagerie/unitree_g1/scene_desk_cams.xml \
+  --mjcf <你的模型场景路径.xml> \
   --camera overview \
   --headless \
-  --record g1_demo.mp4
+  --record demo.mp4
 ```
 
 ---
@@ -116,6 +118,7 @@ MUJOCO_GL=egl python bridges/mujoco_bridge.py \
 | **宇树系（有线 SDK2）** | Unitree Go2 / G1 / H1 / B2 等网线直连 | 官方 `unitree_sdk2_python`（依赖 `cyclonedds`） | 网口设 `192.168.123.x`，客户端弹窗点「扫描网卡」 |
 | **宇树系（无线 WebRTC）** | Unitree Go2 等 Wi-Fi / 热点无线直连 | `.venv/bin/pip install unitree-webrtc-connect` | Ubuntu 需先 `sudo apt install portaudio19-dev`；先关手机 App |
 | **MuJoCo 仿真系** | 任意 MJCF 仿真模型（人形 / 四足 / 机械臂） | `.venv/bin/pip install mujoco` | 用 `bridges/mujoco_bridge.py` 加载模型即可自动发现 |
+| **Isaac Sim 仿真系** | NVIDIA Isaac Sim 各类仿真机器人（四足 / 人形 / 机械臂） | Isaac Sim 启用内置 `ROS 2 Bridge` + 本机 **ROS 2** | 发布标准 ROS 2 话题并保持 `ROS_DOMAIN_ID` 一致，点自动扫描即连 |
 | **串口 / 工业机械臂系** | 开源桌面臂、串口底盘、UR / 协作臂 | HTTP 桥接免装；串口补 `pip install pyserial` | 在客户端「+ 添加自定义设备」中接入 |
 
 **常见 3 个新手小坑**：

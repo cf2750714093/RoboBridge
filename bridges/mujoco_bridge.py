@@ -6,8 +6,7 @@ robotic arms, dexterous hands, etc.) while exposing a standard HTTP robot interf
 RoboBridge's Auto-Scanner discovers and connects to it automatically!
 
 Usage:
-  python bridges/mujoco_bridge.py \
-      --mjcf /path/to/mujoco_menagerie/unitree_g1/scene_desk_cams.xml
+  python bridges/mujoco_bridge.py --mjcf <path/to/your_robot_scene.xml> --name "<Robot Name>"
 """
 from __future__ import annotations
 
