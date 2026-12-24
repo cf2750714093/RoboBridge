@@ -87,7 +87,21 @@ bash start_linux.sh --headless   # 纯后台服务模式
 }
 ```
 
-### 4. 连接 MuJoCo 仿真机器人（通用范式，可选）
+### 4. 连接 Isaac Sim 仿真机器人（通用范式，可选）
+
+Isaac Sim 原生内置 **ROS 2 Bridge**，无需额外桥接脚本即可直接对接 RoboBridge：
+
+```bash
+# 1. 启动 Isaac Sim 并启用内置 ROS 2 Bridge（确保与本机 ROS_DOMAIN_ID 一致）
+export ROS_DOMAIN_ID=0
+<你的IsaacSim目录>/isaac-sim.sh --enable isaacsim.ros2.bridge
+# （Isaac Sim 4.x 旧版本扩展名为 omni.isaac.ros2_bridge，也可在界面 Window → Extensions 手动勾选）
+```
+
+2. 在 Isaac Sim 场景中点击 **Play**，确保机器人通过 Action Graph 发布标准 ROS 2 话题（如 `/cmd_vel`、`/odom`、`/camera/image_raw`、`/scan`、`/joint_states`）。
+3. 启动 RoboBridge 后点击左侧 **「自动扫描设备」**，会自动发现 **`活跃 ROS 2 机器人`**，单击即可连接并用 AI 智能体控制。
+
+### 5. 连接 MuJoCo 仿真机器人（通用范式，可选）
 
 `bridges/mujoco_bridge.py` 是**通用桥接脚本**，支持任意标准 MuJoCo MJCF（`.xml`）模型（人形、四足、机械臂、灵巧手均可）：
 
