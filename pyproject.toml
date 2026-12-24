@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mujoco = ["mujoco>=3.0.0"]
+go2-webrtc = ["unitree-webrtc-connect"]
 
 [project.scripts]
 robobridge = "robobridge.cli:main"

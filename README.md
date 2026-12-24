@@ -105,6 +105,43 @@ MUJOCO_GL=egl python bridges/mujoco_bridge.py \
 
 ---
 
+## 真机驱动依赖与常见问题（FAQ）
+
+RoboBridge 默认只安装轻量核心依赖（开箱即用离线模拟驱动、通用 HTTP、ROS 2 与 MuJoCo 桥接）。如需连接以下真机或仿真环境，请按需补装对应驱动依赖：
+
+### 1. Ubuntu 桌面端基础依赖
+全新 Ubuntu 系统如缺少虚拟环境或图形库，首次启动前请先执行：
+```bash
+sudo apt update && sudo apt install -y python3-venv python3-tk
+```
+
+### 2. 宇树 Go2 无线直连（`unitree_go2_webrtc`）
+- **Linux 必须先安装 `portaudio19-dev`**（否则安装 `pyaudio` 时会报错 `fatal error: portaudio.h: No such file or directory`）：
+  ```bash
+  sudo apt install -y portaudio19-dev
+  .venv/bin/pip install unitree-webrtc-connect
+  ```
+- **密钥与通道**：在客户端「+ 添加自定义设备」中填入 `GO2_AES_KEY`（或写入环境变量 `export GO2_AES_KEY=...`）；连接前请先关闭手机宇树 App，避免占用唯一的 WebRTC 通道。
+
+### 3. 宇树 Go2 / G1 有线直连（`unitree_go2_sdk2` / `unitree_g1_sdk2`）
+- 安装宇树官方 Python SDK（`unitree_sdk2_python`，含 CycloneDDS）。
+- 将连接机器人的有线网卡设为静态 IP `192.168.123.x`（如 `192.168.123.99 / 255.255.255.0`），在客户端弹窗中点击 **「扫描网卡」** 即可自动识别对应网口。
+
+### 4. MuJoCo 仿真桥接（`bridges/mujoco_bridge.py`）
+```bash
+.venv/bin/pip install mujoco
+```
+
+### 5. 复用已有 Python 环境 & 常见问题
+- **复用已有虚拟环境**（如已有装好宇树 SDK / WebRTC 的 venv，不想重复安装）：
+  ```bash
+  ROBOBRIDGE_PYTHON=/path/to/your/venv/bin/python bash start_linux.sh
+  ```
+- **端口被占用（`18765` / `18766 address already in use`）**：说明后台有旧进程残留，执行 `pkill -f 'python -m robobridge'` 清理后重启即可。
+- **跨设备 / 虚拟机连不上 MCP**：请在客户端「对外 IP」下拉框中选择带 `(默认局域网 · 推荐)` 的宿主机可达地址（不要选代理虚拟网卡或跨网段隔离 IP）。
+
+---
+
 ## 目录结构
 
 ```text
